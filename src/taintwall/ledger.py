@@ -137,7 +137,7 @@ class Ledger:
                         covered = found
             if covered:
                 pending[entry.id] = covered
-            if entry.fragments and entry.folded:
+            if covered and entry.fragments and entry.folded:
                 seen = self._committed.get(entry.id, set()) | covered
                 if len(seen) / len(entry.folded) >= self.fragment_coverage_threshold:
                     spans = _fragment_spans(text, entry.folded, covered, prepared)
@@ -151,7 +151,11 @@ class Ledger:
         limit = clearance if isinstance(clearance, Label) else Label.parse(clearance)
         for entry_id, positions in result.pending.items():
             entry = self._by_id.get(entry_id)
-            if entry is None or entry.label <= limit or not positions:
+            if entry is None or entry.label <= limit or not positions or not entry.folded:
+                continue
+            # A message that already covers the threshold is a full observation.
+            # Keeping those positions would make every later message a hit.
+            if len(positions) / len(entry.folded) >= self.fragment_coverage_threshold:
                 continue
             self._committed.setdefault(entry_id, set()).update(positions)
 

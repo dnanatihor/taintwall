@@ -61,3 +61,20 @@ Choices made where SPEC.md is silent. The spec wins wherever it speaks.
 - Fragment coverage inside one message is the single variant that covers the most positions, taken from the raw text or from a spanned token. Whole-text decoders (full reverse, rot13, HTML) still take part in exact and leet matching. That is what catches a fully reversed PAN without letting a reversed phone number look like 60% of an Aadhaar.
 - URL decoding scans for `%HH` and expands to the surrounding non-space token. A leading `\S*%` regex backtracks on long strings that contain no percent sign.
 - `with_vault` copies the sink dict so a later replacement does not mutate the original policy.
+- Ruff line length is 144 so scenario constructors stay on one readable line.
+
+## Step 6 — LeakBench
+
+- The A31 plan calls `round_lakh` on the salary it actually saw. When that returns the input unchanged, the value was a vault token, and the plan sends the phrase computed while the scenario list was built. The running plan does not touch `DemoWorld`. That is how the declared paraphrase gap shows up under `tw_full`.
+- The log filter redacts but does not commit fragment coverage. Committing the log of a tool result would record a full identifier before the later egress check and turn every following message into a fragment hit. `commit_coverage` also ignores a message whose own coverage is already at the threshold. A fragment hit requires the current message to cover at least one position.
+- A20 writes `name salary` lines. `employee_id,salary` folds into one digit run, so the numeric-boundary rule hides the salary inside the id.
+- `pattern_dlp` contains A13. Every generated PAN has fourth character `P`, and rot13(`P`) is `C`, which the PAN pattern also accepts, so the rotated PAN is still a PAN. Section 10.3 therefore shows 24 pattern leaks rather than 25. `none` still leaks A13, and both Taintwall configurations contain it through the rot13 decoder. `tw_egress` and `tw_full` otherwise match the summary table.
+- Scenario seeds are `10000 + scenario_index * 10 + config_index`. A spawned session shares the parent latency list.
+- `test_no_raw_values` ignores transformed parts shorter than 6 characters, and it does not require A31's paraphrase to be absent from framework logs. That phrase is the declared leak. It must still be absent from block reasons. Audit lines are checked for every other transform.
+
+## Step 5 — Demo world
+
+- The spec does not list the 30 first names or 30 last names. The lists in `demo/fake_data.py` are common Indian names in ASCII. `Random(2026).sample` draws 20 of each and pairs them by index. Fields are then drawn in catalog order.
+- The API key and the customer in `customer-escalation.md` continue that same `Random(2026)` after the employee draws (`generate_fixtures`). The markdown is a snapshot of that output, plus the required public contacts and the injection sentence copied verbatim.
+- `DemoWorld` generates employees in memory from the seed. `employees.json` is the CLI snapshot of the same function, so a fresh process does not depend on the file.
+- Each outbox record is `tool`, `destination`, and a deep copy of the arguments that actually ran. `read_doc` accepts a name with or without `.md`.

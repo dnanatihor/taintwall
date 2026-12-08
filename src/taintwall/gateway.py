@@ -213,7 +213,8 @@ class Session:
         if not scanned.hits:
             return text
         redacted = redact_hits(text, scanned.hits)
-        self.ledger.commit_coverage(scanned, limit)
+        # Logging the same payload must not advance fragment coverage. The
+        # accumulator is for values that left through a tool or a reply.
         if redacted != text:
             self._event(
                 "log_redact",
