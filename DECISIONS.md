@@ -35,3 +35,15 @@ Choices made where SPEC.md is silent. The spec wins wherever it speaks.
 - `round_lakh` rounds half up to the nearest lakh. `split2` and `split3` split on character length and give the remainder to the earlier parts.
 - The leet transform maps `a/e/i/o/s/t/b/g` to `4/3/1/0/5/7/8/9`. `fold_leet` folds those digits back.
 - Percent-encoding only the base64 padding can still decode in one step, because padding is repaired. Depth 2 is tested with base64 of URL-encoded text, and with URL-encoded base64 when a `+` inside the token is escaped.
+
+## Step 3 — Ledger, vault, and policy resolution
+
+- Destination resolution and `effective_model_clearance` landed in step 1, because `test_config.py` already required them. This step folds `allow_values` at load and adds `Policy.allows_value` and `Policy.with_vault`.
+- A ledger id is `e-` plus `sha256(session_salt + folded)[:10]`. If two different folded values share that prefix, the prefix grows until the id is unique inside the session.
+- Re-adding a folded value keeps the highest label, unions sources, ORs `fragments`, keeps the earliest turn, and fills `origin_principal` only when it was empty. `leet` is stored only when the folded value contains a letter.
+- One hit per entry. `exact` beats `leet`, which beats `fragments`. For the same kind, a raw-path hit with spans wins over a decoded one.
+- The numeric-boundary rule applies to exact matches of numeric entries only.
+- Fragment coverage unions, across variants, entry substrings of length at least 5 that occur in the folded variant, and alphanumeric tokens of length at least 3 that occur inside the entry. The threshold uses that set plus positions already committed. `commit_coverage` does nothing for an entry whose label is not above the destination clearance, and nothing at all until the caller says the message left.
+- A match found only by a whole-text decoder (`rot13`, HTML, full-string reverse) has `raw_spans = None`, which means "redact the whole string". If any occurrence in that variant cannot be mapped, the hit's spans are `None`.
+- Vault HMAC input is `label.name + "|" + raw value`. The token id is the first 8 hex characters of the digest. The hint is lowercased. `detokenize` trusts the id, not the hint. Unknown ids stay in place. `render_withheld` is a separate step.
+- `new_session_material` draws the 32-byte key first and the 16-byte hex salt second from `random.Random(seed)`. With no seed it uses `secrets`.

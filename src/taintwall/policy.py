@@ -1,13 +1,14 @@
 """Load policy.yaml and resolve a tool call to a destination zone."""
 
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
 import yaml
 
 from taintwall.labels import Label
+from taintwall.normalize import fold
 
 _TOP_KEYS = {
     "version",
@@ -100,8 +101,11 @@ class Policy:
             return Label.RESTRICTED
         return Label(min(int(self.model_clearance), int(self.principal_clearance(principal))))
 
-    def allows_value(self, folded: str) -> bool:
-        return folded in self.allow_folded
+    def allows_value(self, value: str) -> bool:
+        return fold(value).s in self.allow_folded
+
+    def with_vault(self, enabled: bool) -> "Policy":
+        return replace(self, vault_enabled=enabled)
 
     def url_is_allowed(self, url: str) -> bool:
         return any(pattern.search(url) for pattern in self.url_allow)
@@ -244,6 +248,7 @@ def load_policy(path: str | Path) -> Policy:
     audit_path = data["audit_path"]
     if not isinstance(audit_path, str) or not audit_path:
         raise ValueError("audit_path must be a string")
+    allow_folded = tuple(fold(item).s for item in allow_raw)
     policy = Policy(
         version=1,
         vault_enabled=vault_enabled,
@@ -253,6 +258,7 @@ def load_policy(path: str | Path) -> Policy:
         max_scan_bytes=max_scan_bytes,
         fragment_coverage_threshold=float(threshold),
         allow_values=tuple(allow_raw),
+        allow_folded=allow_folded,
         principals=principals,
         zones=zones,
         default_tool_zone=default_tool_zone,
@@ -264,8 +270,6 @@ def load_policy(path: str | Path) -> Policy:
         log_on_violation=logs["on_violation"],
         audit_path=audit_path,
     )
-    # Folded allow-list is filled once normalize exists. Step 1 stores the raw
-    # strings; ledger.add compares folded forms after normalize is available.
     return policy
 
 
