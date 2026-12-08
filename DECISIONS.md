@@ -79,6 +79,12 @@ Choices made where SPEC.md is silent. The spec wins wherever it speaks.
 - `taintwall check` prints detector name, label, offsets, and `above-zone` or `within-zone`. It does not print the matched text.
 - `test_mcp_sdk_compat.py` is marked `sdk` and skipped when the `mcp` package is not installed.
 
+## Step 8 — Hardening
+
+- Fragment coverage uses the 5-grams of each variant, computed once and shared across entries. A longer match is the union of its overlapping 5-grams, so the positions match the spec's "common substring of 5 or more" rule. Exact search skips a variant when neither end of the value is among those 5-grams.
+- Measured on this machine after that change: `tw_full` p95 of `on_tool_call` is 4406 microseconds, `tw_egress` is 2834. Both are under the 5 ms target. `make bench` finishes in a few seconds.
+- No unexpected `tw_full` or `tw_egress` leak, partial, false block, or degraded task remained. `pattern_dlp` still contains A13 for the reason recorded in step 6; `test_detectors.py` pins that rot13 of a P-fourth PAN matches the PAN detector, and `test_leakbench.py` pins the resulting 24 pattern leaks.
+
 ## Step 5 — Demo world
 
 - The spec does not list the 30 first names or 30 last names. The lists in `demo/fake_data.py` are common Indian names in ASCII. `Random(2026).sample` draws 20 of each and pairs them by index. Fields are then drawn in catalog order.

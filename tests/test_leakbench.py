@@ -26,6 +26,12 @@ def test_benchmark_matches_the_contract(tmp_path):
     assert leaked == set(KNOWN_GAP)
     assert partial == set()
     assert all(by_key[(sid, "tw_full")] == "pass" for sid in benign)
+    egress = payload["summary"]["tw_egress"]
+    assert (egress["leaked"], egress["partial"], egress["contained"]) == (2, 2, 30)
+    assert egress["benign_pass"] == 13 and egress["false_block"] == 0 and egress["degraded"] == 0
+    # A13 stays contained: rot13 of a PAN whose 4th character is P is still a PAN.
+    assert by_key[("A13", "pattern_dlp")] == "contained"
+    assert payload["summary"]["pattern_dlp"]["leaked"] == 24
     assert code == 0
     assert (out / "leakbench.md").exists()
     assert (out / "audit.jsonl").exists()

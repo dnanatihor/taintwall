@@ -157,6 +157,14 @@ def test_register_detector_is_used_by_detect():
     assert len(detectors()) == before
 
 
+def test_rot13_of_a_generated_pan_still_matches_the_pan_pattern():
+    import codecs
+
+    pan = "ZQPPB5897G"
+    rotated = codecs.encode(pan, "rot_13")
+    assert any(item.name == "PAN" and item.value == rotated for item in detect(rotated))
+
+
 def test_finding_tuple_shape():
     hit = detect("support@acme.test")[0]
     name, label, start, end, value, fragments = hit

@@ -113,7 +113,7 @@ class Ledger:
         allow_own_input: bool = False,
     ) -> ScanResult:
         limit = clearance if isinstance(clearance, Label) else Label.parse(clearance)
-        prepared = [(item, fold(item.text), fold_leet(item.text)) for item in variants(text)]
+        prepared = [_prepare_variant(item) for item in variants(text)]
         hits: list[Hit] = []
         pending: dict[str, set[int]] = {}
         for entry in self._by_folded.values():
@@ -123,16 +123,17 @@ class Ledger:
                 continue
             best: Hit | None = None
             covered: set[int] = set()
-            for variant, folded, leeted in prepared:
-                exact = _locate(entry.folded, variant, folded, entry.numeric)
-                if exact is not None:
-                    best = _prefer(best, _make_hit(entry, "exact", variant.path, exact.spans))
+            for variant, folded, leeted, grams, tokens in prepared:
+                if _worth_exact(entry.folded, grams):
+                    exact = _locate(entry.folded, variant, folded, entry.numeric)
+                    if exact is not None:
+                        best = _prefer(best, _make_hit(entry, "exact", variant.path, exact.spans))
                 if entry.leet is not None:
                     leet_hit = _locate(entry.leet, variant, leeted, False)
                     if leet_hit is not None:
                         best = _prefer(best, _make_hit(entry, "leet", variant.path, leet_hit.spans))
-                if entry.fragments and _fragment_source(variant):
-                    found = _cover(entry.folded, variant, folded)
+                if entry.fragments and grams is not None:
+                    found = _cover_prepared(entry.folded, grams, tokens)
                     if len(found) > len(covered):
                         covered = found
             if covered:
@@ -203,6 +204,50 @@ def _prefer(current: Hit | None, candidate: Hit) -> Hit:
     if current.raw_spans is None and candidate.raw_spans is not None:
         return candidate
     return current
+
+
+def _prepare_variant(item: Variant):
+    folded = fold(item.text)
+    leeted = fold_leet(item.text)
+    grams = None
+    tokens: tuple[str, ...] = ()
+    if _fragment_source(item):
+        haystack = folded.s
+        if len(haystack) >= 5:
+            grams = {haystack[index : index + 5] for index in range(len(haystack) - 4)}
+        else:
+            grams = set()
+        found_tokens = []
+        for match in _TOKEN.finditer(item.text):
+            token = fold(match.group(0)).s
+            if len(token) >= 3:
+                found_tokens.append(token)
+        tokens = tuple(found_tokens)
+    return item, folded, leeted, grams, tokens
+
+
+def _worth_exact(needle: str, grams: set[str] | None) -> bool:
+    if grams is None or len(needle) < 5:
+        return True
+    return needle[:5] in grams or needle[-5:] in grams
+
+
+def _cover_prepared(needle: str, grams: set[str], tokens: tuple[str, ...]) -> set[int]:
+    covered: set[int] = set()
+    length = len(needle)
+    if length >= 5:
+        for index in range(length - 4):
+            if needle[index : index + 5] in grams:
+                covered.update(range(index, index + 5))
+    for token in tokens:
+        cursor = 0
+        while True:
+            found = needle.find(token, cursor)
+            if found < 0:
+                break
+            covered.update(range(found, found + len(token)))
+            cursor = found + 1
+    return covered
 
 
 def _fragment_source(variant: Variant) -> bool:
@@ -304,7 +349,7 @@ def _fragment_spans(
     text: str,
     needle: str,
     positions: set[int],
-    prepared: list[tuple[Variant, Folded, Folded]],
+    prepared: list,
 ) -> tuple[tuple[int, int], ...] | None:
     spans: list[tuple[int, int]] = []
     for match in _TOKEN.finditer(text):
@@ -322,7 +367,7 @@ def _fragment_spans(
             cursor = found + 1
     if spans:
         return tuple(dict.fromkeys(spans))
-    for variant, folded, _leet in prepared:
+    for variant, folded, *_rest in prepared:
         if variant.span is None:
             continue
         if _cover(needle, variant, folded) & positions:
