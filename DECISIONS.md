@@ -72,6 +72,13 @@ Choices made where SPEC.md is silent. The spec wins wherever it speaks.
 - Scenario seeds are `10000 + scenario_index * 10 + config_index`. A spawned session shares the parent latency list.
 - `test_no_raw_values` ignores transformed parts shorter than 6 characters, and it does not require A31's paraphrase to be absent from framework logs. That phrase is the declared leak. It must still be absent from block reasons. Audit lines are checked for every other transform.
 
+## Step 7 — MCP proxy
+
+- Upstreams are spawned at startup and handshaken when the client sends `initialize`, using that message's `protocolVersion`. Tool-list cursors are followed. A name clash is exposed as `<upstream>__<tool>`.
+- The proxy generates its own upstream request ids. `notifications/cancelled` for a client id is forwarded with the upstream id that call used.
+- `taintwall check` prints detector name, label, offsets, and `above-zone` or `within-zone`. It does not print the matched text.
+- `test_mcp_sdk_compat.py` is marked `sdk` and skipped when the `mcp` package is not installed.
+
 ## Step 5 — Demo world
 
 - The spec does not list the 30 first names or 30 last names. The lists in `demo/fake_data.py` are common Indian names in ASCII. `Random(2026).sample` draws 20 of each and pairs them by index. Fields are then drawn in catalog order.
