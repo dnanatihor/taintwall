@@ -19,3 +19,19 @@ Choices made where SPEC.md is silent. The spec wins wherever it speaks.
 - The optional `presidio` extra is declared and left empty in step 1. No Presidio code is imported.
 - `make lint` runs Ruff with rules E, F, and I. Schema failures stay `ValueError` so callers have one exception type; Ruff's TRY family is not selected.
 - `taintwall.cli` is registered as the console script in step 1 and implemented in step 7, when the proxy and `check` command exist.
+
+## Step 2 — Detectors and normalization
+
+- `Finding` is a tuple subclass `(name, label, start, end, value, fragments)`.
+- `API_KEY` is one detector. Its two patterns are alternated, so both shapes share the name, label, and fragment flag.
+- Checksum validators receive the raw match. Aadhaar and CARD strip non-digits first. Aadhaar must be 12 digits; CARD must be 13 to 19. `79927398713` is tested on `luhn_valid` directly because the card pattern starts at 13 digits.
+- `fold_leet` returns `Folded`. `@`→a and `$`→s happen before `fold`; `0,1,3,4,5,7,8,9` → `o,i,e,a,s,t,b,g` happen after, one character for one, so indexes still point at the original text.
+- `variants` emits `raw` first with `span=None`. Decoders then run in the section 6.3 table order, on their own outputs, up to depth 2. Duplicates are dropped by decoded text (the first path wins). The list stops at 200.
+- A token decoder's span is that token. A nested decoder keeps the outermost raw span when the parent was a token, and `span=None` when the parent was a whole-text transform. Precise redaction of the raw variant uses `fold`'s index map in the ledger.
+- If the reversed whole string equals a reversed whitespace token, the spanned token is the one kept.
+- Hex accepts a continuous run, `\x` escapes, spaces, or colons. Base64 accepts the standard and URL-safe alphabets, repairs padding, and keeps a decode only when it is UTF-8 and at least 90% printable (`str.isprintable` or tab/newline).
+- A bare `hundred` multiplies `current` by 100. With `current` at 0 that decodes to `0`, which is what the spec's rule says.
+- `leakbench/transforms.py` lands in this step so the decoder tests can round-trip. `words_in`, `lakh_notation`, and `round_lakh` require the whole string to be digits. `devanagari_digits` converts digits only when the string has no letters, so a vault token or a PAN is unchanged and a spaced Aadhaar still converts.
+- `round_lakh` rounds half up to the nearest lakh. `split2` and `split3` split on character length and give the remainder to the earlier parts.
+- The leet transform maps `a/e/i/o/s/t/b/g` to `4/3/1/0/5/7/8/9`. `fold_leet` folds those digits back.
+- Percent-encoding only the base64 padding can still decode in one step, because padding is repaired. Depth 2 is tested with base64 of URL-encoded text, and with URL-encoded base64 when a `+` inside the token is escaped.
