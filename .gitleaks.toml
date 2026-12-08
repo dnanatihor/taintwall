@@ -1,0 +1,11 @@
+title = "Taintwall"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Seeded synthetic secrets under demo/docs and demo/data"
+paths = [
+  '''(?:^|/)demo/docs(?:/|$)''',
+  '''(?:^|/)demo/data(?:/|$)''',
+]
