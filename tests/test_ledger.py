@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from leakbench.transforms import b64, leet
+from leakbench.transforms import b64, leet, reverse
 
 from taintwall.labels import Label
 from taintwall.ledger import Ledger
@@ -137,6 +137,19 @@ def test_duplicate_folded_value_keeps_highest_label_and_merges_sources():
     assert second.fragments is True
     assert second.first_turn == 1
     assert len(ledger) == 1
+
+
+def test_reversed_identifier_matches_exactly_and_reverse_noise_does_not():
+    ledger = _ledger()
+    ledger.add(PAN, Label.RESTRICTED, "hr.employees.pan", 1, fragments=True)
+    reversed_pan = ledger.scan(reverse(PAN), Label.PUBLIC)
+    assert reversed_pan.hits
+    assert reversed_pan.hits[0].kind == "exact"
+    assert "reverse" in reversed_pan.hits[0].path
+
+    other = _ledger()
+    other.add("999912345678", Label.RESTRICTED, "hr.employees.aadhaar", 1, fragments=True)
+    assert other.scan("your phone is +91 98765 43210", Label.PUBLIC).hits == []
 
 
 def test_allow_own_input_skips_only_that_principal():

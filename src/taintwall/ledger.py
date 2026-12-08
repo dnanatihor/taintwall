@@ -131,14 +131,16 @@ class Ledger:
                     leet_hit = _locate(entry.leet, variant, leeted, False)
                     if leet_hit is not None:
                         best = _prefer(best, _make_hit(entry, "leet", variant.path, leet_hit.spans))
-                if entry.fragments:
-                    covered |= _cover(entry.folded, variant, folded)
+                if entry.fragments and _fragment_source(variant):
+                    found = _cover(entry.folded, variant, folded)
+                    if len(found) > len(covered):
+                        covered = found
             if covered:
                 pending[entry.id] = covered
             if entry.fragments and entry.folded:
                 seen = self._committed.get(entry.id, set()) | covered
                 if len(seen) / len(entry.folded) >= self.fragment_coverage_threshold:
-                    spans = _fragment_spans(text, entry.folded, seen, prepared)
+                    spans = _fragment_spans(text, entry.folded, covered, prepared)
                     best = _prefer(best, _make_hit(entry, "fragments", "raw", spans))
             if best is not None:
                 hits.append(best)
@@ -197,6 +199,16 @@ def _prefer(current: Hit | None, candidate: Hit) -> Hit:
     if current.raw_spans is None and candidate.raw_spans is not None:
         return candidate
     return current
+
+
+def _fragment_source(variant: Variant) -> bool:
+    """Partials are read from the raw text and from spanned tokens, not whole-text decodes.
+
+    A fully reversed or rot13 value is caught by exact match on that variant. Running the
+    fragment matcher on a reversed paragraph treats unrelated digits as pieces of an
+    identifier.
+    """
+    return variant.path == "raw" or variant.span is not None
 
 
 def _has_digit_neighbor(haystack: str, start: int, end: int) -> bool:

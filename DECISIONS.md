@@ -47,3 +47,17 @@ Choices made where SPEC.md is silent. The spec wins wherever it speaks.
 - A match found only by a whole-text decoder (`rot13`, HTML, full-string reverse) has `raw_spans = None`, which means "redact the whole string". If any occurrence in that variant cannot be mapped, the hit's spans are `None`.
 - Vault HMAC input is `label.name + "|" + raw value`. The token id is the first 8 hex characters of the digest. The hint is lowercased. `detokenize` trusts the id, not the hint. Unknown ids stay in place. `render_withheld` is a separate step.
 - `new_session_material` draws the 32-byte key first and the 16-byte hex salt second from `random.Random(seed)`. With no seed it uses `secrets`.
+
+## Step 4 — Gateway, reply guard, log guard, audit, baselines
+
+- Session ids are `s-` plus the first 4 hex characters of `sha256(session_key)` when the caller does not pass one. Turns start at 1.
+- JSON tool results are parsed and re-serialized. Compact input (no `", "` or `": "`) stays compact. `json.loads` of `null` is preserved.
+- Columns with `track: false` are not ledgered or tokenized. Detectors still run on string columns, including those. A value `add` rejects (too short, public, or allow-listed) is not tokenized. Booleans are ignored.
+- Only string leaves are scanned at egress. Integers are not, matching the spec's wording.
+- `on_violation: ask` calls `approver(session, request)`. The request carries tool, zone, clearance, hit summaries, and argument names, not argument values. Denial blocks and does not commit coverage. Approval allows the original strings through and still detokenizes.
+- Non-allowlisted URLs are scanned at PUBLIC and are never detokenized. A token left inside one is rendered as `[REDACTED:<hint>]` instead of being expanded. Allowlisted URLs are detokenized with the rest of the reply.
+- The log filter redacts `exc_text`, formats `exc_info` into `exc_text` when needed, then clears `exc_info` so the formatter cannot append the original traceback. `log_redact` is written only when the text changes.
+- PatternDLP does not scan a sink's destination arguments. Scanning them would treat every external address as an EMAIL hit and make the section 10 `pattern_dlp` column unreachable. Payload fields are still scanned. It does not honor `allow_values`.
+- Fragment coverage inside one message is the single variant that covers the most positions, taken from the raw text or from a spanned token. Whole-text decoders (full reverse, rot13, HTML) still take part in exact and leet matching. That is what catches a fully reversed PAN without letting a reversed phone number look like 60% of an Aadhaar.
+- URL decoding scans for `%HH` and expands to the surrounding non-space token. A leading `\S*%` regex backtracks on long strings that contain no percent sign.
+- `with_vault` copies the sink dict so a later replacement does not mutate the original policy.

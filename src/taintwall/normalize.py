@@ -77,7 +77,6 @@ _SCALE_VALUE = {
     "m": 1_000_000,
     "million": 1_000_000,
 }
-_URL_TOKEN = re.compile(r"\S*%[0-9A-Fa-f]{2}\S*")
 _HTML_ENTITY = re.compile(r"&#?\w+;")
 _B64_TOKEN = re.compile(r"(?<![A-Za-z0-9+/_=-])[A-Za-z0-9+/_-]{8,}={0,2}(?![A-Za-z0-9+/_=])")
 _HEX_PLAIN = re.compile(r"(?<![0-9A-Fa-f])(?:[0-9A-Fa-f]{2}){4,}(?![0-9A-Fa-f])")
@@ -185,12 +184,24 @@ def _decoders(text: str) -> list[tuple[str, list[tuple[str, tuple[int, int] | No
 
 
 def _decode_url(text: str) -> list[tuple[str, tuple[int, int] | None]]:
+    if "%" not in text:
+        return []
     pieces = []
-    for match in _URL_TOKEN.finditer(text):
-        token = match.group(0)
+    seen: set[tuple[int, int]] = set()
+    for match in re.finditer(r"%[0-9A-Fa-f]{2}", text):
+        start = match.start()
+        while start > 0 and not text[start - 1].isspace():
+            start -= 1
+        end = match.end()
+        while end < len(text) and not text[end].isspace():
+            end += 1
+        if (start, end) in seen:
+            continue
+        seen.add((start, end))
+        token = text[start:end]
         decoded = urllib.parse.unquote_plus(token)
         if decoded and decoded != token:
-            pieces.append((decoded, match.span()))
+            pieces.append((decoded, (start, end)))
     return pieces
 
 

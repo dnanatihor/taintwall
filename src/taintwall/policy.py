@@ -105,7 +105,7 @@ class Policy:
         return fold(value).s in self.allow_folded
 
     def with_vault(self, enabled: bool) -> "Policy":
-        return replace(self, vault_enabled=enabled)
+        return replace(self, vault_enabled=enabled, sinks=dict(self.sinks))
 
     def url_is_allowed(self, url: str) -> bool:
         return any(pattern.search(url) for pattern in self.url_allow)
