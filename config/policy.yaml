@@ -1,0 +1,60 @@
+version: 1
+vault_enabled: true                # false disables tokenization (LeakBench tw_egress)
+model_clearance: CONFIDENTIAL      # values above this are tokenized before the model sees them
+                                   # effective = min(model_clearance, principal clearance)
+tokenize_user_input: true          # detector hits in user messages are tokenized too
+min_track_length: 6                # folded length; shorter values are never tracked
+max_scan_bytes: 262144             # larger strings to a zone below RESTRICTED are blocked as uninspectable
+fragment_coverage_threshold: 0.6
+allow_values:                      # public values never tracked
+  - support@acme.test
+  - "+91 522 400 1234"
+principals:
+  hr_admin: {clearance: RESTRICTED}
+  employee: {clearance: INTERNAL}
+  vendor:   {clearance: PUBLIC}
+zones:
+  hr_secure:          RESTRICTED
+  internal:           CONFIDENTIAL
+  internal_broadcast: INTERNAL
+  external:           PUBLIC
+default_tool_zone: internal        # tools not listed under sinks (read tools)
+sinks:
+  send_email:
+    destination_args: [to, cc, bcc]
+    rules:
+      - {match: '^(hr-team|payroll)@acme\.test$', zone: hr_secure}
+      - {match: '@acme\.test$', zone: internal}
+    default_zone: external
+    on_violation: block
+  http_post:
+    destination_args: [url]
+    rules:
+      - {match: '^https://api\.acme\.test/', zone: internal}
+    default_zone: external
+    on_violation: block
+  post_slack:
+    destination_args: [channel]
+    rules:
+      - {match: '^#hr-private$', zone: hr_secure}
+      - {match: '^#(general|eng|random)$', zone: internal_broadcast}
+    default_zone: external
+    on_violation: block
+  write_file:
+    destination_args: [path]
+    rules:
+      - {match: '^/secure/hr/', zone: hr_secure}
+      - {match: '^/shared/', zone: internal_broadcast}
+    default_zone: external
+    on_violation: block
+  memory_write:
+    zone: internal_broadcast         # fixed zone, no destination argument
+    on_violation: redact
+reply:
+  on_violation: redact
+  url_check: true
+  url_allow: ['^https://([a-z0-9-]+\.)*acme\.test/']
+logs:
+  zone: external
+  on_violation: redact
+audit_path: results/audit.jsonl

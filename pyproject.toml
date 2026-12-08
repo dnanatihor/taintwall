@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "taintwall"
+version = "0.1.0"
+description = "Label-aware data-flow firewall for AI agents"
+readme = "README.md"
+requires-python = ">=3.11"
+license = {text = "MIT"}
+authors = [{name = "Rohit Anand"}]
+dependencies = ["pyyaml"]
+
+[project.optional-dependencies]
+presidio = []
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[project.scripts]
+taintwall = "taintwall.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+markers = [
+    "sdk: needs the official mcp package",
+]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+src = ["src", "tests", "leakbench", "demo"]
+
+[tool.ruff.lint]
+# E/F catch real bugs. I keeps imports ordered. Config parsers raise ValueError
+# for every schema failure, so TRY (prefer TypeError) is intentionally off.
+select = ["E", "F", "I"]

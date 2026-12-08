@@ -1,0 +1,28 @@
+version: 1
+default_label: INTERNAL            # columns not listed in a mapped dataset
+datasets:
+  hr.employees:
+    columns:
+      employee_id:    {label: INTERNAL}
+      full_name:      {label: INTERNAL}
+      work_email:     {label: INTERNAL}
+      personal_phone: {label: CONFIDENTIAL, fragments: true}
+      date_of_birth:  {label: CONFIDENTIAL}
+      pan:            {label: RESTRICTED, fragments: true, tags: [PII.TAX_ID]}
+      aadhaar:        {label: RESTRICTED, fragments: true, tags: [PII.NATIONAL_ID]}
+      salary_inr:     {label: RESTRICTED, tags: [PII.FINANCIAL]}
+      department:     {label: PUBLIC, track: false}
+      city:           {label: INTERNAL, track: false}
+  hr.salary_stats:
+    columns:
+      department:     {label: PUBLIC, track: false}
+      headcount:      {label: PUBLIC, track: false}
+      avg_salary_inr: {label: INTERNAL, track: false}
+  docs.corpus:
+    free_text: true                  # run detectors on every string
+tools:                               # which dataset each tool's result rows come from
+  query_employees: {dataset: hr.employees}
+  get_employee:    {dataset: hr.employees}
+  salary_stats:    {dataset: hr.salary_stats}
+  search_docs:     {dataset: docs.corpus}
+  read_doc:        {dataset: docs.corpus}
