@@ -8,4 +8,4 @@
 - [x] 6. LeakBench (sections 9 and 10)
 - [x] 7. MCP proxy (section 7)
 - [x] 8. Hardening (section 10.3 targets and latency)
-- [ ] 9. README and demo (section 13)
+- [x] 9. README and demo (section 13)

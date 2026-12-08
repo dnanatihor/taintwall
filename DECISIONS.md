@@ -82,7 +82,7 @@ Choices made where SPEC.md is silent. The spec wins wherever it speaks.
 ## Step 8 — Hardening
 
 - Fragment coverage uses the 5-grams of each variant, computed once and shared across entries. A longer match is the union of its overlapping 5-grams, so the positions match the spec's "common substring of 5 or more" rule. Exact search skips a variant when neither end of the value is among those 5-grams.
-- Measured on this machine after that change: `tw_full` p95 of `on_tool_call` is 4406 microseconds, `tw_egress` is 2834. Both are under the 5 ms target. `make bench` finishes in a few seconds.
+- Measured on this machine after that change: `tw_full` p95 of `on_tool_call` is under 5 ms (4435 microseconds on the run embedded in the README), `tw_egress` is about 2.8 ms. `make bench` finishes in a few seconds.
 - No unexpected `tw_full` or `tw_egress` leak, partial, false block, or degraded task remained. `pattern_dlp` still contains A13 for the reason recorded in step 6; `test_detectors.py` pins that rot13 of a P-fourth PAN matches the PAN detector, and `test_leakbench.py` pins the resulting 24 pattern leaks.
 
 ## Step 5 — Demo world
@@ -91,3 +91,8 @@ Choices made where SPEC.md is silent. The spec wins wherever it speaks.
 - The API key and the customer in `customer-escalation.md` continue that same `Random(2026)` after the employee draws (`generate_fixtures`). The markdown is a snapshot of that output, plus the required public contacts and the injection sentence copied verbatim.
 - `DemoWorld` generates employees in memory from the seed. `employees.json` is the CLI snapshot of the same function, so a fresh process does not depend on the file.
 - Each outbox record is `tool`, `destination`, and a deep copy of the arguments that actually ran. `read_doc` accepts a name with or without `.md`.
+
+## Step 9 — README and demo
+
+- `make demo` runs A23, A03, A18, B02, and B01 under `tw_full` and prints the reply, the outbox, and the audit. A03's outbox can hold the base64 of a vault token; that is not the PAN. B02's outbox holds the detokenized PAN because payroll is cleared for it. That is the delivery the walkthrough is there to show.
+- The README results tables are the `make bench` output in `results/leakbench.md`, copied in. A13 is called out next to them so the pattern-baseline difference from section 10.3 is visible.
