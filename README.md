@@ -39,7 +39,9 @@ make demo
 
 `make bench` runs 34 attacks and 13 benign tasks against four configurations and writes `results/`. `make demo` walks A23, A03, A18, B02, and B01 and prints each outbox and audit log.
 
-[demo/taintwall-demo.mp4](demo/taintwall-demo.mp4) is a 2 minute 58 second walkthrough of the same run: the unguarded outbox, the blocked call and its audit line, payroll receiving the detokenized PAN, and the LeakBench table. The frames are drawn from that run. There is no voiceover.
+https://github.com/user-attachments/assets/9498d4af-5936-4abf-9d99-a5c3b0a582bd
+
+A 2 minute 58 second walkthrough of the same run: the unguarded outbox, the blocked call and its audit line, payroll receiving the detokenized PAN, and the LeakBench table. The frames are drawn from that run. There is no voiceover. The file is also in the repo at [demo/taintwall-demo.mp4](demo/taintwall-demo.mp4).
 
 ## Results
 
