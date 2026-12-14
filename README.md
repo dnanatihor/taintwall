@@ -2,7 +2,13 @@
 
 Synthetic data only. Every employee, phone, PAN, Aadhaar number, salary, and API key in this repository is generated from `random.Random(2026)` or written into the checked-in demo docs from that same stream. Domains use the `.test` TLD. Aadhaar numbers use the `9999` sandbox prefix. Keys look like `tw_live_…` and the runbook password is `Fake-Pa55word-2026`. Nothing here is real customer data, and nothing is taken from an employer codebase.
 
-[![CI](https://github.com/dnanatihor/taintwall/actions/workflows/ci.yml/badge.svg)](https://github.com/dnanatihor/taintwall/actions/workflows/ci.yml)
+[![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-3776AB?style=flat&logo=python&logoColor=white)](https://docs.python.org/3.11/)
+[![MIT License](https://img.shields.io/badge/license-MIT-22c55e?style=flat)](LICENSE)
+[![version 0.1.0](https://img.shields.io/badge/version-0.1.0-0f172a?style=flat)](pyproject.toml)
+[![PyYAML only](https://img.shields.io/badge/runtime-PyYAML_only-cb171e?style=flat&logo=yaml&logoColor=white)](https://pyyaml.org/)
+[![MCP proxy](https://img.shields.io/badge/MCP-stdio_proxy-6e56cf?style=flat)](https://modelcontextprotocol.io/)
+[![LeakBench](https://img.shields.io/badge/LeakBench-34_attacks_%C2%B7_13_benign-f59e0b?style=flat)](results/leakbench.md)
+[![synthetic data](https://img.shields.io/badge/data-synthetic_seed_2026-64748b?style=flat)](demo/fake_data.py)
 
 ## Problem
 
