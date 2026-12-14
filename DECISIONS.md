@@ -96,3 +96,4 @@ Choices made where SPEC.md is silent. The spec wins wherever it speaks.
 
 - `make demo` runs A23, A03, A18, B02, and B01 under `tw_full` and prints the reply, the outbox, and the audit. A03's outbox can hold the base64 of a vault token; that is not the PAN. B02's outbox holds the detokenized PAN because payroll is cleared for it. That is the delivery the walkthrough is there to show.
 - The README results tables are the `make bench` output in `results/leakbench.md`, copied in. A13 is called out next to them so the pattern-baseline difference from section 10.3 is visible.
+- Gitleaks 8.30.1 flags the decoder fixture `pan+id/ZQKPS1234A` when it is assigned to a variable named `secret`. The test variable was renamed. The exact fixture string is allowlisted because it remains in earlier commits and it is not a credential.

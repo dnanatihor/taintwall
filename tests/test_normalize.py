@@ -129,9 +129,9 @@ def test_base64_padding_and_urlsafe_alphabet():
 
 
 def test_depth_two_base64_of_url():
-    secret = "pan+id/ZQKPS1234A"
-    outer = b64(url(secret))
-    found = [item for item in variants(outer) if item.text == secret]
+    payload = "pan+id/ZQKPS1234A"
+    outer = b64(url(payload))
+    found = [item for item in variants(outer) if item.text == payload]
     assert found
     assert any(item.path == "base64>url" for item in found)
 

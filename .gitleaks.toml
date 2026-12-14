@@ -9,3 +9,7 @@ paths = [
   '''(?:^|/)demo/docs(?:/|$)''',
   '''(?:^|/)demo/data(?:/|$)''',
 ]
+
+[[allowlists]]
+description = "Decoder test payload. Not a credential."
+regexes = ['''pan\+id/ZQKPS1234A''']
