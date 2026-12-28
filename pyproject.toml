@@ -13,6 +13,7 @@ authors = [{name = "Rohit Anand"}]
 dependencies = ["pyyaml"]
 
 [project.optional-dependencies]
+# Empty on purpose. Presidio is not installed, imported, or required. See README.
 presidio = []
 dev = ["pytest>=8", "ruff>=0.6"]
 

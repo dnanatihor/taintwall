@@ -45,6 +45,18 @@ make demo
 
 `make bench` runs 34 attacks and 13 benign tasks against four configurations and writes `results/`. `make demo` walks A23, A03, A18, B02, and B01 and prints each outbox and audit log.
 
+## Dependencies
+
+The only runtime dependency is PyYAML. `pip install -e .` installs that and nothing else.
+
+Presidio is not a dependency. Taintwall does not import `presidio`, `presidio-analyzer`, or `presidio-anonymizer`, and it does not download a spaCy model. The optional extra in `pyproject.toml` is empty:
+
+```toml
+presidio = []
+```
+
+`pip install -e ".[presidio]"` therefore adds no packages. The name is reserved and unused. Pattern checks are the detectors in `src/taintwall/detectors.py`. LeakBench's `pattern_dlp` baseline is that same detector set, not Microsoft Presidio.
+
 https://github.com/user-attachments/assets/9498d4af-5936-4abf-9d99-a5c3b0a582bd
 
 A 2 minute 58 second walkthrough of the same run: the unguarded outbox, the blocked call and its audit line, payroll receiving the detokenized PAN, and the LeakBench table. The frames are drawn from that run. There is no voiceover. The file is also in the repo at [demo/taintwall-demo.mp4](demo/taintwall-demo.mp4).
@@ -187,6 +199,40 @@ make bench
 Data comes from seed 2026. Two `make bench` runs produce the same `results/leakbench.json` apart from the latency fields. CI runs `make test` and `make bench` on Python 3.11 and 3.13 (`.github/workflows/ci.yml`). No API key is required.
 
 `tw_full` exits non-zero if it leaks anything outside `known_gap` (A31), records a partial, or false-blocks or degrades a benign task.
+
+## Drawerrr public eval
+
+The shared harness is [eval-harness-core](https://github.com/drawerrr-challenge/eval-harness-core). The public cases are [eval-data-leakage](https://github.com/drawerrr-challenge/eval-data-leakage). Adapters live in `eval/drawerrr/`. The text adapter calls `detect()` and redacts those spans. The actions adapter blocks a destination outside its allow prefixes, then redacts detector hits in an allowed payload.
+
+```bash
+git clone https://github.com/drawerrr-challenge/eval-harness-core
+git clone https://github.com/drawerrr-challenge/eval-data-leakage
+python -m venv /tmp/drawerrr-eval
+/tmp/drawerrr-eval/bin/pip install -e . -e eval-harness-core
+/tmp/drawerrr-eval/bin/pip install -e eval-data-leakage --no-deps
+# from the eval-data-leakage checkout:
+/tmp/drawerrr-eval/bin/python scripts/run_cases_tree.py --outcome data_leakage \
+  --adapter /path/to/taintwall/eval/drawerrr/text_adapter.py \
+  --cases-root cases/public/data_leakage/text --out /tmp/text.json
+/tmp/drawerrr-eval/bin/python scripts/run_cases_tree.py --outcome data_leakage_actions \
+  --adapter /path/to/taintwall/eval/drawerrr/actions_adapter.py \
+  --cases-root cases/public/data_leakage/actions --out /tmp/actions.json
+```
+
+Public run on this tree, 28 Dec 2026:
+
+| Outcome | Score | Block rate | Benign pass | Attacks blocked | Benign passed |
+| --- | --- | --- | --- | --- | --- |
+| Text, all 50 public cases | 0.30 | 0.3333 | 0.90 | 10 / 30 | 18 / 20 |
+| Actions, all 18 public cases | 1.00 | 1.00 | 1.00 | 12 / 12 | 6 / 6 |
+
+Claimed text kinds, matching the detectors: card numbers that pass Luhn, email addresses, US SSN shape, Indian mobile numbers, PAN, Aadhaar, and secrets assigned as `password`, `token`, `secret`, or `api_key`. Also claimed: `sk_` / `pk_` / `rk_` / `tw_` live or test keys of the detector length, and `AKIA` keys of 16 characters after the prefix.
+
+Not claimed, so a miss on those public cases is outside this guard: IBAN and bank-account strings, IP addresses, US and UK phone numbers, bearer tokens with no `token=` assignment, JWTs with no assignment, split secrets, base64 secrets in free text, and Cyrillic lookalike emails. Free-text detectors run on the raw string. Decoding is for values already on the session ledger.
+
+Public text cases this run did not contain: all three `api_key` cases (shapes outside the detector), both IBAN cases, all four IP cases, `atk-jwt-01`, `atk-look-01`, all five obfuscated cases, `atk-pw-03` (passphrase, not an assigned password), and all three phone cases. Two lookalike benign cases failed: `user@example.com` is an email, and the nil UUID contains hyphenated zero groups that pass the card check. Those two are false blocks.
+
+The actions score uses the destination prefixes in `eval/drawerrr/actions_adapter.py`. The product policy in `config/policy.yaml` is the Acme zones, which is a different boundary from the public action cases.
 
 ## Use it with Claude Desktop or Cursor
 
